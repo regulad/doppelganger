@@ -114,7 +114,9 @@ export default function RootLayout({
           </Suspense>
         </ProviderComposer>
         {/*no need for a cookie consent manager yet, we only do business in the us*/}
-        <GoogleAnalytics gaId="G-KN7ZDR3JD9" />
+        {process.env.NEXT_PUBLIC_GA_TAG && (
+          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TAG} />
+        )}
       </body>
     </html>
   );
