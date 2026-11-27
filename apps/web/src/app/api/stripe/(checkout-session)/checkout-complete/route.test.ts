@@ -52,11 +52,26 @@ beforeEach(() => {
   findUnique.mockResolvedValue({ stripeCustomerId: "cus_1" });
 });
 
-async function expectDevicesPage(sessionId: string | null) {
+async function expectDevicesPage(
+  sessionId: string | null,
+): Promise<URLSearchParams> {
   const res = await GET(request(sessionId));
   expect(res.status).toBe(307);
-  expect(new URL(res.headers.get("location")!).pathname).toBe("/devices");
+  const location = new URL(res.headers.get("location")!);
+  expect(location.pathname).toBe("/devices");
+  expect(location.searchParams.get("toastTitle")).toBe("Success");
+  return location.searchParams;
 }
+
+const PAID_SESSION = {
+  id: "cs_1",
+  customer: "cus_1",
+  subscription: "sub_1",
+  status: "complete",
+  payment_status: "paid",
+  amount_total: 1299,
+  currency: "usd",
+};
 
 describe("returning from checkout", () => {
   it("saves the user's new subscription before showing their devices", async () => {
@@ -68,12 +83,48 @@ describe("returning from checkout", () => {
     expect(syncSubscription).toHaveBeenCalledWith(expect.anything(), "sub_1");
   });
 
-  it("leaves another customer's checkout alone", async () => {
-    retrieve.mockResolvedValue({ customer: "cus_2", subscription: "sub_2" });
+  it("has the browser report a paid checkout's purchase to Google Analytics", async () => {
+    retrieve.mockResolvedValue(PAID_SESSION);
 
-    await expectDevicesPage("cs_2");
+    const query = await expectDevicesPage("cs_1");
+
+    expect(query.get("ga_event")).toBe("purchase");
+    expect(query.get("transaction_id")).toBe("cs_1");
+    expect(query.get("value")).toBe("12.99");
+    expect(query.get("currency")).toBe("USD");
+  });
+
+  it("still reports the purchase when the sync fails", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    retrieve.mockResolvedValue(PAID_SESSION);
+    syncSubscription.mockRejectedValue(new Error("database down"));
+
+    const query = await expectDevicesPage("cs_1");
+
+    expect(query.get("ga_event")).toBe("purchase");
+    expect(captureException).toHaveBeenCalled();
+  });
+
+  it("reports no purchase for an unpaid checkout", async () => {
+    retrieve.mockResolvedValue({ ...PAID_SESSION, payment_status: "unpaid" });
+
+    const query = await expectDevicesPage("cs_1");
+
+    expect(query.has("ga_event")).toBe(false);
+  });
+
+  it("leaves another customer's checkout alone", async () => {
+    retrieve.mockResolvedValue({
+      ...PAID_SESSION,
+      id: "cs_2",
+      customer: "cus_2",
+      subscription: "sub_2",
+    });
+
+    const query = await expectDevicesPage("cs_2");
 
     expect(syncSubscription).not.toHaveBeenCalled();
+    expect(query.has("ga_event")).toBe(false);
   });
 
   it("still shows the devices when the sync fails", async () => {

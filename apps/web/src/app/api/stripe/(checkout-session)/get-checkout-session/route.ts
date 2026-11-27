@@ -1,6 +1,11 @@
 import { BASE_ORIGIN } from "%/constants.ts";
 import { getPrisma } from "%/database/prisma.ts";
 import { createStripeCustomer } from "@/app/api/stripe/(checkout-session)/stripe-customer.ts";
+import { GA_COOKIE_NAME, parseGAClientId } from "@/utils/google/client-id.ts";
+import {
+  GA_CLIENT_ID_METADATA_KEY,
+  PLAN_METADATA_KEY,
+} from "@/utils/google/measurement-protocol.ts";
 import { isResourceMissing } from "@/utils/stripe/errors.ts";
 import { getPlanFromParam, getPlanPrices } from "@/utils/stripe/plans.ts";
 import createStripeClient from "@/utils/stripe/server.ts";
@@ -119,6 +124,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       (p) => p.plan === plan,
     )!;
 
+    // The webhook reports the purchase to Google Analytics as this browser,
+    // and names the plan. The customer already leads to the Supabase user.
+    const gaClientId = parseGAClientId(req.cookies.get(GA_COOKIE_NAME)?.value);
+
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       // Cards only, as before: the current API filters the payment methods
@@ -126,6 +135,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       allowed_payment_method_types: ["card"],
       customer: stripeCustomer.stripeCustomerId,
       line_items: [{ price: priceId, quantity: 1 }],
+      metadata: {
+        [PLAN_METADATA_KEY]: plan,
+        ...(gaClientId ? { [GA_CLIENT_ID_METADATA_KEY]: gaClientId } : {}),
+      },
       // checkout-complete saves the subscription, then shows the devices.
       // Stripe fills in {CHECKOUT_SESSION_ID}.
       success_url: `${BASE_ORIGIN}/api/stripe/checkout-complete?session_id={CHECKOUT_SESSION_ID}`,

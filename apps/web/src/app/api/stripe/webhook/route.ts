@@ -1,3 +1,4 @@
+import { reportCheckoutPurchase } from "@/utils/google/measurement-protocol.ts";
 import createStripeClient from "@/utils/stripe/server";
 import { syncSubscription } from "@/utils/stripe/sync.ts";
 import * as Sentry from "@sentry/nextjs";
@@ -61,6 +62,11 @@ export async function POST(
         { status: 500 },
       );
     }
+  }
+
+  if (event.type === "checkout.session.completed") {
+    // Never throws: analytics doesn't hold up or fail a delivery
+    await reportCheckoutPurchase(event.data.object);
   }
 
   return NextResponse.json({ received: true });

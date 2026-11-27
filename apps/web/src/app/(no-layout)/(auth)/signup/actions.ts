@@ -4,6 +4,7 @@ import {
   FIRST_PAGE_PATHNAME,
   zodPassword,
 } from "@/app/(no-layout)/(auth)/constants.ts";
+import { encodeGAEventParams } from "@/utils/google/query-events.ts";
 import { createClient } from "@/utils/supabase/server.ts";
 import { encodeQueryParams, encodeToastParams } from "@/utils/toast-utils.ts";
 import { z } from "@/utils/zod.ts";
@@ -60,7 +61,7 @@ export async function signup(
 
   const { email, password } = validatedParsedFormData.data;
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
   });
@@ -71,6 +72,14 @@ export async function signup(
     };
   }
 
+  // With email confirmation on, signing up with an address that already has
+  // an account succeeds too, so as not to reveal the account, but returns a
+  // user with no identities. That isn't a new account.
+  const createdAccount = (data.user?.identities?.length ?? 0) > 0;
+  const gaEventQuery = createdAccount
+    ? `&${encodeGAEventParams({ name: "sign_up", params: { method: "email" } })}`
+    : "";
+
   revalidatePath("/", "layout");
   redirect(
     `${FIRST_PAGE_PATHNAME}${encodeQueryParams(
@@ -78,6 +87,6 @@ export async function signup(
         title: "Signup Successful",
         description: "Please check your email to confirm your account.",
       }),
-    )}`,
+    )}${gaEventQuery}`,
   );
 }

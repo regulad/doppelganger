@@ -312,6 +312,7 @@ const env = process.env;
       const res = await startCheckout(
         new NextRequest(
           "https://doppelgangerhq.com/api/stripe/get-checkout-session?plan=plus",
+          { headers: { cookie: "_ga=GA1.1.1234567890.1764201600" } },
         ),
       );
 
@@ -326,6 +327,11 @@ const env = process.env;
       expect(checkout?.params).toContain(
         `line_items[0][price]=${PRICES.plus.id}`,
       );
+      // for the webhook's Measurement Protocol purchase
+      expect(checkout?.params).toContain(
+        "metadata[ga_client_id]=1234567890.1764201600",
+      );
+      expect(checkout?.params).toContain("metadata[plan]=PLUS");
     });
 
     it("saves the subscription when checkout completes", async () => {

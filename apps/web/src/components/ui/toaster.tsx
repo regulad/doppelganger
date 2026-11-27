@@ -29,8 +29,9 @@ export function Toaster() {
         description: toastDescription,
       });
 
-      // client-side deletion of the search params
-      const newSearchParams = new URLSearchParams(searchParams);
+      // client-side deletion of the search params, from the live URL rather
+      // than searchParams, so as to keep what GAQueryEvents removed from it
+      const newSearchParams = new URLSearchParams(location.search);
       newSearchParams.delete("toastTitle");
       newSearchParams.delete("toastDescription");
       history.replaceState(

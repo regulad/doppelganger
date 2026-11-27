@@ -5,6 +5,7 @@
 const constructEvent = jest.fn();
 const syncSubscription = jest.fn();
 const captureException = jest.fn();
+const reportCheckoutPurchase = jest.fn();
 
 jest.mock("@/utils/stripe/server", () => ({
   __esModule: true,
@@ -12,6 +13,10 @@ jest.mock("@/utils/stripe/server", () => ({
 }));
 jest.mock("@/utils/stripe/sync.ts", () => ({
   syncSubscription: (...args: unknown[]) => syncSubscription(...args),
+}));
+jest.mock("@/utils/google/measurement-protocol.ts", () => ({
+  reportCheckoutPurchase: (...args: unknown[]) =>
+    reportCheckoutPurchase(...args),
 }));
 jest.mock("@sentry/nextjs", () => ({
   captureException: (...args: unknown[]) => captureException(...args),
@@ -37,6 +42,7 @@ beforeEach(() => {
   constructEvent.mockReset();
   syncSubscription.mockReset();
   captureException.mockReset();
+  reportCheckoutPurchase.mockReset();
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -78,6 +84,21 @@ describe("the Stripe webhook", () => {
     expect(captureException).toHaveBeenCalled();
   });
 
+  it("reports a completed checkout's purchase to Google Analytics", async () => {
+    const session = { id: "cs_1", customer: "cus_1" };
+    constructEvent.mockReturnValue({
+      type: "checkout.session.completed",
+      data: { object: session },
+    });
+    reportCheckoutPurchase.mockResolvedValue(undefined);
+
+    const res = await POST(request("t=1,v1=good"));
+
+    expect(res.status).toBe(200);
+    expect(reportCheckoutPurchase).toHaveBeenCalledWith(session);
+    expect(syncSubscription).not.toHaveBeenCalled();
+  });
+
   it("ignores other events", async () => {
     constructEvent.mockReturnValue({ type: "invoice.paid", data: {} });
 
@@ -85,6 +106,7 @@ describe("the Stripe webhook", () => {
 
     expect(res.status).toBe(200);
     expect(syncSubscription).not.toHaveBeenCalled();
+    expect(reportCheckoutPurchase).not.toHaveBeenCalled();
   });
 
   it("rejects and reports a signature that doesn't verify", async () => {

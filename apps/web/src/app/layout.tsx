@@ -1,4 +1,5 @@
 import { BASE_ORIGIN, TAGLINE } from "%/constants.ts";
+import GAQueryEvents from "@/components/google/ga-query-events.tsx";
 import GoogleOneTap from "@/components/google/google-one-tap.tsx";
 import GoogleSigninHandlerProvider from "@/components/google/google-signin-handler-provider.tsx";
 import { NonceProvider } from "@/components/google/nonce-provider.tsx";
@@ -115,7 +116,13 @@ export default function RootLayout({
         </ProviderComposer>
         {/*no need for a cookie consent manager yet, we only do business in the us*/}
         {process.env.NEXT_PUBLIC_GA_TAG && (
-          <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TAG} />
+          <>
+            <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_TAG} />
+            {/* after GoogleAnalytics, whose script creates the dataLayer */}
+            <Suspense>
+              <GAQueryEvents />
+            </Suspense>
+          </>
         )}
       </body>
     </html>
