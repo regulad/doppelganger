@@ -110,6 +110,9 @@ const nextConfig = {
   ],
   // coding assistance for routes
   typedRoutes: true,
+  // next dev writes a generated AGENTS.md into apps/web when it detects an AI
+  // coding agent. The repository's own AGENTS.md, at its root, is theirs.
+  agentRules: false,
   // https://nextjs.org/docs/pages/api-reference/next-config-js/reactStrictMode
   reactStrictMode: true,
   // https://nextjs.org/docs/app/api-reference/next-config-js/webpack
