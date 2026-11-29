@@ -3,6 +3,9 @@
 **/coverage/
 **/pnpm-lock.yaml
 pheidippides/**
+# The regulad/brand submodule: another repository, whose data/ holds Figma's
+# exports byte for byte.
+brand/
 
 apps/web/src/ws-scrcpy/
 apps/web/dist/
