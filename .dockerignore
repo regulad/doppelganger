@@ -6,6 +6,9 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !apps/web/
+# The brand assets the web app imports (tsconfig.json's @brand/*), from the
+# regulad/brand submodule: its exports only, not its own tooling.
+!brand/data/
 
 **/.git/
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.

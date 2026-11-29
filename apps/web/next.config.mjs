@@ -1,4 +1,6 @@
 // @ts-check
+import path from "node:path";
+
 import withMdxFactory from "@next/mdx";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import remarkFrontmatter from "remark-frontmatter";
@@ -123,12 +125,26 @@ const nextConfig = {
       ];
       pinMdxToServerComponents(config.module.rules);
     }
+    // SVG imports. ws-scrcpy's SvgImage.ts takes its icons as markup, through
+    // svg-inline-loader, as upstream ws-scrcpy does; every other SVG import,
+    // such as the brand assets in @brand/*, is a static image for next/image.
+    // Next drops SVG from its own image rule as soon as another top-level rule
+    // tests .svg (customSvgRule in next/dist/build/webpack-config.js), so a
+    // copy of that rule takes the other SVGs back, as SVGR's Next.js guide does
+    // (https://react-svgr.com/docs/next/). The copy goes last, since Next
+    // narrows the first next-image-loader rule it finds. svg-inline-loader's
+    // repository has been archived since 2020.
+    const wsScrcpy = path.join(import.meta.dirname, "src/ws-scrcpy");
+    const imageRule = config.module.rules.find(
+      (rule) => rule?.loader === "next-image-loader",
+    );
+    if (!imageRule) {
+      throw new Error("next.config.mjs: Next's next-image-loader rule is gone");
+    }
     config.module.rules = [
-      {
-        test: /\.svg$/,
-        loader: "svg-inline-loader",
-      },
+      { test: /\.svg$/, include: wsScrcpy, loader: "svg-inline-loader" },
       ...config.module.rules,
+      { ...imageRule, test: /\.svg$/i, exclude: wsScrcpy },
     ];
     return config;
   },

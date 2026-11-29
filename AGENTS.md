@@ -71,6 +71,24 @@ bundle, because it starts the server. pm2's sockets overflow the 108-character
 limit under a long `PM2_HOME`, so test pm2 in the image
 (`podman exec <ctr> node_modules/.bin/pm2 jlist`).
 
+## Brand assets
+
+`brand/` in the root is regulad/brand, a git submodule: Parker's mark,
+wordmark and masthead, exported from Figma (its own AGENTS.md says how). The
+web app imports them through tsconfig.json's `@brand/*` (`../../brand/data/*`)
+as static images for `next/image`, not from `public/`.
+
+- **Docker:** the image takes only `brand/data/` (`.dockerignore` and the
+  Dockerfile's `COPY`).
+- **SVG imports:** `next.config.mjs` keeps `svg-inline-loader` to
+  `src/ws-scrcpy/` and gives every other SVG import a copy of Next's image
+  rule. Next removes SVG from its own image rule whenever another rule tests
+  `.svg`, and its comment there explains why.
+- **Updates:** Dependabot's `gitsubmodule` updates move it to regulad/brand's
+  latest `master`, with no cooldown, and the auto-merge workflow merges them.
+- **Fresh clones:** run `git submodule update --init` (apps/web's `init`
+  script).
+
 ## Dependabot
 
 A Dependabot PR you push to is yours to merge, since auto-merge runs only on

@@ -67,6 +67,8 @@ RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
 
 # Copy the rest of the application code
 COPY apps/web/ ./
+# The brand assets, where tsconfig.json's @brand/* finds them (../../brand/data)
+COPY brand/data/ /usr/src/app/brand/data/
 
 # Build the application
 ARG SENTRY_RELEASE

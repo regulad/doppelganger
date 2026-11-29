@@ -99,6 +99,17 @@ updates:
       docker:
         update-types: ["minor", "patch"]
 
+  # brand/, the regulad/brand submodule, which follows its master branch. That's Parker's own repository, whose
+  # commits are exports from his Figma file, so no cooldown holds them back; the auto-merge workflow merges each update
+  # once CI passes, so a new export reaches the site within a week.
+  - package-ecosystem: "gitsubmodule"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "05:00"
+      timezone: "America/New_York"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
