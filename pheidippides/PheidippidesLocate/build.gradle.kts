@@ -3,5 +3,5 @@ plugins {
     id("com.android.application") version "9.5.3" apply false
     // The Android Gradle plugin compiles Kotlin itself since 9.0; declaring
     // Kotlin's plugin here, unapplied, only sets the Kotlin version it uses
-    id("org.jetbrains.kotlin.android") version "2.4.21" apply false
+    id("org.jetbrains.kotlin.android") version "2.5.0" apply false
 }
